@@ -28,7 +28,7 @@ async function send() {
   $('#inqNext').disabled = true; msg('Sending…');
   try {
     const r = await fetch(CONFIG.inquiryEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ ...data, _honey: honey || '', _subject: 'New CRAFTSTACK inquiry: ' + data.category, _template: 'table', _captcha: 'false' }) });
+          body: JSON.stringify({ ...data, _honey: honey || '', _subject: 'New CRAFTSTACK inquiry: ' + data.category, _template: 'table', _captcha: 'false', _webhook: 'https://automation65846.app.n8n.cloud/webhook-test/4e8198c3-813a-416c-9239-cec6010425ce' }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || String(j.success) === 'false') throw new Error(j.message || r.status);
     form().reset(); step = 1; render();
