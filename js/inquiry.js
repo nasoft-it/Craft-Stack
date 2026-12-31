@@ -24,18 +24,20 @@ async function send() {
   const honey = data._honey; delete data._honey;
   const mailto = () => `mailto:${CONFIG.contactEmail}?subject=${encodeURIComponent('Project inquiry: ' + data.category)}&body=${encodeURIComponent(Object.entries(data).map(([k, v]) => `${k}: ${v}`).join('\n'))}`;
   const fallback = text => { const a = document.createElement('a'); a.href = mailto(); a.textContent = text; $('#inqMsg').append(a); };
-  if (!CONFIG.inquiryEndpoint) { msg('Online submission is not set up yet, so nothing has been sent. ', true); fallback('Send this inquiry by email instead'); return; }
   $('#inqNext').disabled = true; msg('Sending…');
-  if (!honey) fetch('https://automation65846.app.n8n.cloud/webhook/4e8198c3-813a-416c-9239-cec6010425ce', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ form_data: data }) }).catch(() => {});
+  // Email copy through FormSubmit: sent in the background, the page does not wait for it
+  if (CONFIG.inquiryEndpoint) fetch(CONFIG.inquiryEndpoint, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ ...data, _honey: honey || '', _subject: 'New CRAFTSTACK inquiry: ' + data.category, _template: 'table', _captcha: 'false' }) }).catch(() => {});
   try {
-    const r = await fetch(CONFIG.inquiryEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ ...data, _honey: honey || '', _subject: 'New CRAFTSTACK inquiry: ' + data.category, _template: 'table', _captcha: 'false' }) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || String(j.success) === 'false') throw new Error(j.message || r.status);
+    if (!honey) {
+      const r = await fetch('https://automation65846.app.n8n.cloud/webhook/4e8198c3-813a-416c-9239-cec6010425ce', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ form_data: data }) });
+      if (!r.ok) throw new Error(r.status);
+    }
     form().reset(); step = 1; render();
     msg('Thank you — your inquiry was sent. Redirecting…');
-    location.assign('thanks.html');
     try { sessionStorage.setItem('cs_sent', '1'); } catch (_) {}
+    location.assign('thanks.html');
   } catch (e) { msg(`We couldn't send your inquiry. Please try again or email us. `, true); fallback(CONFIG.contactEmail); }
   $('#inqNext').disabled = false;
 }
